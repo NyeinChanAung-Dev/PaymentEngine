@@ -1,0 +1,82 @@
+@host = http://localhost:5173
+@apiKey = test-api-key-123
+@merchantId = 22222222-2222-2222-2222-222222222222
+@customerId = 11111111-1111-1111-1111-111111111111
+
+### ============================================================
+### STEP 0: Health Check — OpenAPI Spec
+### ============================================================
+
+### OpenAPI Spec
+GET {{host}}/openapi/v1.json
+
+### Scalar API Reference (open in browser)
+# http://localhost:5173/scalar/v1
+
+### ============================================================
+### STEP 1: Add a Payment Method for the Customer
+### ============================================================
+
+### Add Payment Method (Visa)
+POST {{host}}/v1/customers/{{customerId}}/payment-methods
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "cardNumber": "4111111111111111",
+  "cardBrand": "Visa",
+  "expiryMonth": "12",
+  "expiryYear": "2028"
+}
+
+### ============================================================
+### STEP 2: List Payment Methods
+### ============================================================
+
+### Get Payment Methods
+GET {{host}}/v1/customers/{{customerId}}/payment-methods
+X-Api-Key: {{apiKey}}
+
+### ============================================================
+### STEP 3: Charge — copy the token from Step 1 response
+### ============================================================
+
+### Charge Payment (replace paymentMethodToken with actual token from Step 1)
+POST {{host}}/v1/payments/charge
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+Idempotency-Key: {{$guid}}
+
+{
+  "merchantId": "{{merchantId}}",
+  "customerId": "{{customerId}}",
+  "idempotencyKey": "{{$guid}}",
+  "amount": 100.00,
+  "currency": "USD",
+  "paymentMethodToken": "PASTE_TOKEN_FROM_STEP_1",
+  "customerCountry": "US",
+  "paymentMethodType": "card"
+}
+
+### ============================================================
+### STEP 4: Check Transaction Status
+###   — replace {transactionId} with the ID from Step 3 response
+### ============================================================
+
+### Get Transaction Status
+GET {{host}}/v1/payments/{transactionId}/status
+X-Api-Key: {{apiKey}}
+
+### ============================================================
+### STEP 5: Refund (partial or full)
+###   — replace {transactionId} with the ID from Step 3 response
+### ============================================================
+
+### Refund Transaction
+POST {{host}}/v1/payments/{transactionId}/refund
+Content-Type: application/json
+X-Api-Key: {{apiKey}}
+
+{
+  "amount": 50.00
+}
